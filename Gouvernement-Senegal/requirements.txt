@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+langchain
+langchain_google_genai
+pydantic
+python-dotenv
+faiss-cpu
+langchain_community
+pypdf
+pymupdf

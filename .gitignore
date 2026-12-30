@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.local
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Rapports (hors versionnement)
+Gouvernement-Senegal/Rapport_*
+
+# Divers
+.DS_Store
+*.log
+~$*
