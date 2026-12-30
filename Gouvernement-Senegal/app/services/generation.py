@@ -34,6 +34,12 @@ REFUSAL_MESSAGE = (
 
 _CITATION_RE = re.compile(r"\[(\d+)\]")
 _SNIPPET_MAX_LENGTH = 280
+_REFUSAL_MARKER = "je ne trouve pas cette information"
+
+
+def is_refusal(answer: str) -> bool:
+    """Détecte si la réponse du LLM est un refus (« information absente des documents »)."""
+    return _REFUSAL_MARKER in answer.casefold()
 
 
 def build_context(retrieved: list[RetrievedChunk]) -> str:

@@ -17,6 +17,7 @@ from app.services.generation import (
     LLMGenerator,
     build_messages,
     build_sources,
+    is_refusal,
 )
 from app.services.ingestion import load_chunks_from_documents
 from app.services.retrieval import PersistentVectorStore, build_search_query
@@ -100,7 +101,15 @@ class RAGService:
                     settings.chunk_size_words,
                     settings.chunk_overlap_words,
                 )
-                await asyncio.to_thread(self.store.build, chunks)
+                last_logged = 0
+
+                def _progress(done: int, total: int) -> None:
+                    nonlocal last_logged
+                    if done == total or done - last_logged >= 32:
+                        last_logged = done
+                        logger.info("Encodage des chunks : %d/%d", done, total)
+
+                await asyncio.to_thread(self.store.build, chunks, _progress)
                 await asyncio.to_thread(self.store.save)
                 logger.info("Index construit et sauvegardé : %d chunks.", len(chunks))
             self.ready = True
@@ -172,7 +181,9 @@ class RAGService:
                 raise GenerationError("Erreur lors de la génération de la réponse.") from exc
             if not answer:
                 answer = REFUSAL_MESSAGE
-            sources = build_sources(retrieved)
+            # Défense en profondeur : si le LLM refuse de répondre, on ne renvoie pas de sources
+            # (le retrieval a pu laisser passer une question limite malgré le seuil).
+            sources = [] if is_refusal(answer) else build_sources(retrieved)
 
         self.conversations.append(conv_id, query, answer)
         return ChatResponse(
@@ -233,6 +244,8 @@ class RAGService:
             raise GenerationError("Erreur lors de la génération de la réponse.") from exc
 
         answer = "".join(parts).strip() or REFUSAL_MESSAGE
+        if is_refusal(answer):
+            sources = []
         self.conversations.append(conv_id, query, answer)
         yield {
             "event": "done",

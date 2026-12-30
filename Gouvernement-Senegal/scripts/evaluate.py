@@ -79,10 +79,24 @@ async def run(args) -> int:
                 print(f"                  récupéré : {found or 'aucun chunk (seuil de pertinence)'}")
 
     summary = aggregate_metrics(per_question)
+    ood_questions = golden.get("out_of_domain_questions", []) if isinstance(golden, dict) else []
+    ood_refused = 0
+    if ood_questions:
+        print("\n=== Questions hors domaine (doivent être rejetées par le seuil) ===")
+        for question in ood_questions:
+            retrieved = await asyncio.to_thread(service.store.search, question)
+            refused = not retrieved
+            ood_refused += int(refused)
+            label = "REJET OK" if refused else f"REPONDU ({len(retrieved)} chunks)"
+            print(f"{label:22s} | {question}")
+        summary["ood_rejection_rate"] = round(ood_refused / len(ood_questions), 4)
+
     print("\n=== Résumé ===")
     for key, value in summary.items():
-        print(f"{key:12s}: {value:.4f}")
-    print(f"questions   : {len(items)} (échecs : {len(failures)})")
+        print(f"{key:20s}: {value:.4f}")
+    print(f"questions            : {len(items)} (échecs : {len(failures)})")
+    if ood_questions:
+        print(f"hors-domaine rejetés : {ood_refused}/{len(ood_questions)}")
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps({"summary": summary, "per_question": per_question, "failures": failures}, indent=2),

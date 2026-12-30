@@ -95,6 +95,15 @@ def test_chat_question_hors_corpus_refus_sans_appel_llm(client: TestClient, rag_
     assert len(rag_service.generator.calls) == calls_before
 
 
+def test_chat_refus_llm_efface_les_sources(client: TestClient, rag_service: RAGService):
+    rag_service.generator.answer = "Je ne trouve pas cette information dans les documents disponibles."
+    response = client.post("/api/v1/chat", json={"query": QUESTION})
+    assert response.status_code == 200
+    body = response.json()
+    assert "Je ne trouve pas cette information" in body["answer"]
+    assert body["sources"] == []
+
+
 def test_chat_validation_entree(client: TestClient):
     assert client.post("/api/v1/chat", json={"query": ""}).status_code == 422
     assert client.post("/api/v1/chat", json={"query": "   "}).status_code == 422
@@ -154,6 +163,16 @@ def test_stream_question_hors_corpus(client: TestClient):
     assert events[0] == ("sources", {"sources": [], "conversation_id": events[0][1]["conversation_id"]})
     assert events[-1][0] == "done"
     assert events[-1][1]["sources"] == []
+
+
+def test_stream_refus_llm_efface_les_sources(client: TestClient, rag_service: RAGService):
+    rag_service.generator.stream_parts = ("Je ne trouve pas cette information", " dans les documents disponibles.")
+    response = client.post("/api/v1/chat/stream", json={"query": QUESTION})
+    assert response.status_code == 200
+    events = parse_sse(response.text)
+    done = events[-1][1]
+    assert done["answer"] == "Je ne trouve pas cette information dans les documents disponibles."
+    assert done["sources"] == []
 
 
 def test_stream_erreur_generation_envoie_evenement_error(client: TestClient, rag_service: RAGService):

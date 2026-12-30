@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     index_dir: Path = Path("data/index")
     auto_build_index: bool = True
 
+    # --- Embeddings (lot + retry en cas de quota) ---
+    embedding_batch_size: int = 16
+    embedding_max_retries: int = 5
+    embedding_retry_base_delay_seconds: float = 5.0
+
     # --- Découpage ---
     chunk_size_words: int = 300
     chunk_overlap_words: int = 45
@@ -47,7 +52,8 @@ class Settings(BaseSettings):
     top_k_dense: int = 8
     top_k_bm25: int = 8
     top_k_final: int = 5
-    min_relevance_score: float = 0.30
+    # Calibré pour gemini-embedding-001 : golden set ≥ 0.765, hors-domaine ≤ 0.726 (cf. scripts/evaluate.py).
+    min_relevance_score: float = 0.74
     rrf_k: int = 60
 
     # --- API / conversations ---

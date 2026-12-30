@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -107,11 +108,60 @@ class PersistentVectorStore:
         self.bm25_tokens = [tokenize(chunk.index_text) for chunk in chunks]
         self.bm25 = BM25Okapi(self.bm25_tokens) if any(self.bm25_tokens) else None
 
-    def build(self, chunks: list[Chunk]) -> None:
-        """Encode les chunks et construit les index FAISS + BM25."""
+    @staticmethod
+    def _parse_retry_delay(message: str) -> float | None:
+        """Extrait le délai de retry conseillé par l'API Gemini (ex. « retry in 16.6s » ou 'retryDelay': '16s')."""
+        match = re.search(r"retry in ([\d.]+)s", message, flags=re.IGNORECASE)
+        if match:
+            return float(match.group(1))
+        match = re.search(r"['\"]retryDelay['\"]:\s*['\"](\d+(?:\.\d+)?)s['\"]", message)
+        if match:
+            return float(match.group(1))
+        return None
+
+    def _embed_batch_with_retry(self, batch: list[str], start: int, total: int) -> list[list[float]]:
+        """Encode un lot de chunks, avec backoff/rétry si le quota ou le débit est dépassé."""
+        settings = self.settings
+        max_attempts = max(1, settings.embedding_max_retries + 1)
+        for attempt in range(1, max_attempts + 1):
+            try:
+                return self.document_embeddings.embed_documents(batch)
+            except Exception as exc:
+                message = str(exc)
+                transient = any(
+                    token in message
+                    for token in ("RESOURCE_EXHAUSTED", "429", "Quota exceeded", "rate limit", "UNAVAILABLE", "503")
+                )
+                if not transient or attempt >= max_attempts:
+                    raise
+                delay = self._parse_retry_delay(message)
+                if delay is None:
+                    delay = settings.embedding_retry_base_delay_seconds * (2 ** (attempt - 1))
+                delay = min(max(delay + 0.5, 0.5), 120.0)
+                logger.warning(
+                    "Quota/débit embeddings dépassé (lot %d-%d/%d, tentative %d/%d) : nouvel essai dans %.1f s.",
+                    start + 1,
+                    start + len(batch),
+                    total,
+                    attempt,
+                    max_attempts,
+                    delay,
+                )
+                time.sleep(delay)
+        raise RuntimeError("Échec de l'encodage des embeddings après plusieurs tentatives.")
+
+    def build(self, chunks: list[Chunk], progress_callback=None) -> None:
+        """Encode les chunks par lots et construit les index FAISS + BM25."""
         if not chunks:
             raise ValueError("Impossible de construire l'index : aucun chunk fourni.")
-        vectors = self.document_embeddings.embed_documents([chunk.index_text for chunk in chunks])
+        texts = [chunk.index_text for chunk in chunks]
+        batch_size = max(1, self.settings.embedding_batch_size)
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), batch_size):
+            batch = texts[start : start + batch_size]
+            vectors.extend(self._embed_batch_with_retry(batch, start, len(texts)))
+            if progress_callback is not None:
+                progress_callback(min(start + batch_size, len(texts)), len(texts))
         matrix = np.asarray(vectors, dtype="float32")
         if matrix.ndim != 2 or matrix.shape[0] != len(chunks):
             raise ValueError("Vecteurs d'embeddings invalides.")

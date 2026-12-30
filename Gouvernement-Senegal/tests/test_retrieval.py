@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from app.core.config import Settings
 from app.services.retrieval import (
     PersistentVectorStore,
@@ -103,3 +105,65 @@ def test_store_index_invalide_si_corpus_modifie(settings: Settings, vector_store
     write_pdf(docs_folder / "nouveau-document.pdf", ["Un nouveau document officiel ajouté au corpus."])
     reloaded = PersistentVectorStore(settings, KeywordEmbeddings(), KeywordEmbeddings())
     assert reloaded.load() is False
+
+
+class FlakyEmbeddings(KeywordEmbeddings):
+    """Simule un dépassement de quota (429) sur le premier appel."""
+
+    def __init__(self, error: str = "429 RESOURCE_EXHAUSTED: quota exceeded, retry in 0.01s", fail_always: bool = False):
+        self.error = error
+        self.fail_always = fail_always
+        self.calls = 0
+        self.batch_sizes: list[int] = []
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        self.calls += 1
+        self.batch_sizes.append(len(texts))
+        if self.fail_always or self.calls == 1:
+            raise RuntimeError(self.error)
+        return super().embed_documents(texts)
+
+
+def test_build_par_lots_avec_retry_sur_quota(tmp_path: Path, docs_folder: Path):
+    from app.services.ingestion import load_chunks_from_documents
+
+    settings = Settings(
+        google_api_key="test",
+        docs_folder=docs_folder,
+        index_dir=tmp_path / "index",
+        chunk_size_words=30,
+        chunk_overlap_words=8,
+        embedding_batch_size=2,
+        embedding_max_retries=2,
+    )
+    chunks = load_chunks_from_documents(docs_folder, 30, 8)
+    assert len(chunks) > 2
+    embeddings = FlakyEmbeddings()
+    store = PersistentVectorStore(settings, embeddings, KeywordEmbeddings())
+    progress: list[tuple[int, int]] = []
+    store.build(chunks, progress_callback=lambda done, total: progress.append((done, total)))
+
+    assert store.is_loaded()
+    assert max(embeddings.batch_sizes) <= 2
+    assert embeddings.calls >= len(chunks) // 2 + 1  # 1 échec simulé + un appel par lot
+    assert progress[-1] == (len(chunks), len(chunks))
+
+
+def test_build_erreur_non_transitoire_non_retentee(tmp_path: Path, docs_folder: Path):
+    from app.services.ingestion import load_chunks_from_documents
+
+    settings = Settings(
+        google_api_key="test",
+        docs_folder=docs_folder,
+        index_dir=tmp_path / "index",
+        chunk_size_words=30,
+        chunk_overlap_words=8,
+        embedding_batch_size=4,
+        embedding_max_retries=3,
+    )
+    chunks = load_chunks_from_documents(docs_folder, 30, 8)
+    embeddings = FlakyEmbeddings(error="Entrée invalide", fail_always=True)
+    store = PersistentVectorStore(settings, embeddings, KeywordEmbeddings())
+    with pytest.raises(RuntimeError, match="Entrée invalide"):
+        store.build(chunks)
+    assert embeddings.calls == 1

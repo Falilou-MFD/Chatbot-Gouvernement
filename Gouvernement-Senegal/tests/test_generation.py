@@ -7,6 +7,7 @@ from app.services.generation import (
     build_messages,
     build_sources,
     extract_cited_indices,
+    is_refusal,
 )
 from app.services.ingestion import Chunk
 from app.services.retrieval import RetrievedChunk
@@ -81,6 +82,12 @@ def test_build_sources_sans_chemin_serveur_et_snippet_tronque():
 def test_extract_cited_indices():
     assert extract_cited_indices("Le budget est de 81 milliards [1]. Voir aussi [2] et [1].") == [1, 2]
     assert extract_cited_indices("Aucune citation.") == []
+
+
+def test_is_refusal():
+    assert is_refusal("Je ne trouve pas cette information dans les documents disponibles.")
+    assert is_refusal("je ne trouve pas cette information.")
+    assert not is_refusal("Le budget 2026 du ministère de la Justice est de 81 milliards FCFA [1].")
 
 
 def test_message_de_refus_mentionne_les_erreurs_possibles():

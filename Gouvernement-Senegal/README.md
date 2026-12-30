@@ -131,12 +131,15 @@ Toutes les variables se règlent dans `.env` (voir `.env.example`) ou dans l'env
 | `DOCS_FOLDER` | `Donnees` | Dossier des PDF (relatif à `Gouvernement-Senegal/`) |
 | `INDEX_DIR` | `data/index` | Dossier de l'index persisté |
 | `AUTO_BUILD_INDEX` | `true` | Construit l'index au démarrage s'il est absent/obsolète |
+| `EMBEDDING_BATCH_SIZE` | `16` | Chunks encodés par appel d'embeddings |
+| `EMBEDDING_MAX_RETRIES` | `5` | Tentatives en cas de quota/débit dépassé (HTTP 429) |
+| `EMBEDDING_RETRY_BASE_DELAY_SECONDS` | `5.0` | Délai de base du backoff exponentiel (le `retryDelay` renvoyé par l'API est respecté) |
 | `CHUNK_SIZE_WORDS` | `300` | Taille des chunks en mots (~400 tokens) |
 | `CHUNK_OVERLAP_WORDS` | `45` | Chevauchement en mots |
 | `TOP_K_DENSE` | `8` | Candidats recherche vectorielle |
 | `TOP_K_BM25` | `8` | Candidats recherche lexicale |
 | `TOP_K_FINAL` | `5` | Chunks retenus après fusion RRF |
-| `MIN_RELEVANCE_SCORE` | `0.30` | Seuil de similarité cosinus (hors corpus → refus) |
+| `MIN_RELEVANCE_SCORE` | `0.74` | Seuil de similarité cosinus (hors corpus → refus sans appel LLM), calibré pour `gemini-embedding-001` |
 | `MAX_QUERY_LENGTH` | `1000` | Longueur max d'une question |
 | `MAX_HISTORY_TURNS` | `6` | Tours conservés dans l'historique |
 | `MAX_CONVERSATIONS` | `500` | Conversations en mémoire |
@@ -172,6 +175,8 @@ python scripts/ask.py --stream "Quelles sont les décisions du Conseil des minis
 5. Indexation FAISS (cosinus) + BM25, sauvegarde dans `INDEX_DIR` (`faiss.index`, `chunks.json`, `manifest.json`).
 
 L'index est automatiquement invalidé et reconstruit si le modèle d'embeddings, la dimension, les paramètres de découpage ou l'empreinte des PDF ont changé.
+
+> **Quota API gratuit** : l'encodage se fait par lots (`EMBEDDING_BATCH_SIZE`) avec rétry automatique et backoff si le quota par minute est dépassé (HTTP 429) — la construction complète du corpus (~119 chunks) peut prendre 1 à 2 minutes au premier lancement sur le free tier. L'index étant persisté, les démarrages suivants sont immédiats.
 
 ---
 
