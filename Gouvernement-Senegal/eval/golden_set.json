@@ -1,0 +1,94 @@
+{
+  "description": "Jeu de questions de référence pour l'évaluation du retrieval (Recall@k, MRR). Un chunk est jugé pertinent s'il provient du document attendu et contient au moins un mot-clé de preuve.",
+  "items": [
+    {
+      "id": 1,
+      "question": "Quand s'est tenu le Conseil des ministres du 7 janvier 2026 et sous la présidence de qui ?",
+      "expected_document": "conseil-des-ministres-7-janvier-2026.pdf",
+      "evidence_keywords": ["07 janvier 2026", "Bassirou Diomaye"]
+    },
+    {
+      "id": 2,
+      "question": "Quelles sont les décisions prises lors du Conseil des ministres du 7 janvier 2026 ?",
+      "expected_document": "conseil-des-ministres-7-janvier-2026.pdf",
+      "evidence_keywords": ["AU TITRE", "Conseil des Ministres", "mesures individuelles"]
+    },
+    {
+      "id": 3,
+      "question": "Qu'a décidé le Conseil des ministres du 3 décembre 2025 concernant les Tirailleurs sénégalais ?",
+      "expected_document": "conseil-des-ministres-03-decembre-2025.pdf",
+      "evidence_keywords": ["Tirailleurs sénégalais"]
+    },
+    {
+      "id": 4,
+      "question": "Que prévoit le Conseil des ministres du 11 décembre 2025 pour l'enseignement supérieur ?",
+      "expected_document": "conseil-des-ministres-11-decembre-2025.pdf",
+      "evidence_keywords": ["Enseignement supérieur", "enseignement supérieur"]
+    },
+    {
+      "id": 5,
+      "question": "Pourquoi le Conseil des ministres du 12 novembre 2025 a-t-il félicité le ministre des Forces armées ?",
+      "expected_document": "conseil-des-ministres-12-novembre-2025.pdf",
+      "evidence_keywords": ["Forces armées", "JOJ Dakar 2026"]
+    },
+    {
+      "id": 6,
+      "question": "Que dit le Conseil des ministres du 19 novembre 2025 sur le Pacte national de stabilité sociale ?",
+      "expected_document": "conseil-des-ministres-19-novembre-2025.pdf",
+      "evidence_keywords": ["Pacte national de stabilité sociale"]
+    },
+    {
+      "id": 7,
+      "question": "Quelle édition de l'Appel de Seydina Limamou Lahi a été célébrée selon le Conseil des ministres du 21 janvier 2026 ?",
+      "expected_document": "conseil-des-ministres-21-janvier-2026.pdf",
+      "evidence_keywords": ["146ème édition", "Limamou Lahi"]
+    },
+    {
+      "id": 8,
+      "question": "Quels vœux ont été adressés lors du Conseil des ministres du 26 décembre 2025 ?",
+      "expected_document": "conseil-des-ministres-26-decembre-2025.pdf",
+      "evidence_keywords": ["Noël", "Communauté chrétienne"]
+    },
+    {
+      "id": 9,
+      "question": "Qu'est-ce que l'initiative « Sunu Champion » évoquée au Conseil des ministres du 26 novembre 2025 ?",
+      "expected_document": "conseil-des-ministres-26-novembre-2025.pdf",
+      "evidence_keywords": ["Sunu Champion"]
+    },
+    {
+      "id": 10,
+      "question": "À combien s'élèvent les recettes prévues dans le projet de loi de finances initiale 2026 ?",
+      "expected_document": "Budget_2026.pdf",
+      "evidence_keywords": ["6 188,8 milliards", "6 188"]
+    },
+    {
+      "id": 11,
+      "question": "Quel est le budget 2026 du ministère de la Justice ?",
+      "expected_document": "Budget_2026.pdf",
+      "evidence_keywords": ["81 354 555 099", "81 006 199 801"]
+    },
+    {
+      "id": 12,
+      "question": "Quel est le budget 2026 du ministère de l'Intérieur et de la Sécurité publique ?",
+      "expected_document": "Budget_2026.pdf",
+      "evidence_keywords": ["222 257 775 532", "220 005 608 585"]
+    },
+    {
+      "id": 13,
+      "question": "Quel budget 2026 est alloué au ministère de l'Intégration africaine, des Affaires étrangères et des Sénégalais de l'Extérieur ?",
+      "expected_document": "Budget_2026.pdf",
+      "evidence_keywords": ["67 580 448 358", "64 968 948 358"]
+    },
+    {
+      "id": 14,
+      "question": "Quelle part des crédits du budget 2026 est destinée à la promotion de l'intégration africaine ?",
+      "expected_document": "Budget_2026.pdf",
+      "evidence_keywords": ["18%", "intégration africaine"]
+    }
+  ],
+  "out_of_domain_questions": [
+    "Quelle est la météo à Dakar demain ?",
+    "Qui a gagné la Coupe du monde 2022 ?",
+    "Donne-moi la recette du thiéboudienne."
+  ]
+}

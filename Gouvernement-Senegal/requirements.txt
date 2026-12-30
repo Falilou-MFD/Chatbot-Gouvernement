@@ -1,10 +1,13 @@
-fastapi
-uvicorn[standard]
-langchain
-langchain_google_genai
-pydantic
-python-dotenv
-faiss-cpu
-langchain_community
-pypdf
-pymupdf
+# Dépendances d'exécution (versions épinglées, testées avec Python 3.12)
+fastapi==0.170.8
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.5
+langchain-core==1.9.8
+langchain-google-genai==4.6.1
+langchain-text-splitters==1.2.0
+faiss-cpu==1.16.1
+rank-bm25==0.2.2
+pymupdf==2.3
+numpy==2.6.0

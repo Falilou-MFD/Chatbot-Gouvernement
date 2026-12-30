@@ -15,6 +15,15 @@ ENV/
 .coverage
 htmlcov/
 
+# Node / frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Données générées (index FAISS/BM25, résultats d'évaluation)
+Gouvernement-Senegal/data/
+Gouvernement-Senegal/eval/results*.json
+
 # Rapports (hors versionnement)
 Gouvernement-Senegal/Rapport_*
 

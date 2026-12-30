@@ -1,9 +1,30 @@
-FROM python:3.13-slim
+FROM python:3.12-slim
 
-WORKDIR /main
-COPY requirements.txt .
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Utilisateur non-root
+RUN groupadd --system app && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app
+
+COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
+
+COPY app ./app
+COPY scripts ./scripts
+COPY main.py ./
+COPY Donnees ./Donnees
+
+RUN mkdir -p /app/data && chown -R app:app /app
+USER app
+
 EXPOSE 8000
-# Lancement de l'application FastAPI avec Uvicorn
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD python -c "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"
+
+# Pour plusieurs workers : --workers N (l'index est en lecture seule dans chaque worker, l'historique reste en mémoire par worker)
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

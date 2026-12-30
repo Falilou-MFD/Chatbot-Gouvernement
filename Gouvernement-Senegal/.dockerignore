@@ -1,24 +1,28 @@
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-.Python
-*.so
-*.egg
-*.egg-info
-dist
-build
-.env
-.env.local
-.venv
-venv/
-ENV/
-env/
+# Tout ce qui n'est pas nécessaire à l'image de l'API
 .git
 .gitignore
-README.md
+.gitattributes
+.venv
+venv
+__pycache__
+*.py[cod]
 .pytest_cache
 .coverage
-htmlcov/
-.DS_Store
+htmlcov
+
+# Secrets : jamais dans l'image (les .env sont exclus, l'exemple est conservé)
+.env
+.env.*
+!.env.example
+
+# Hors périmètre de l'image API
+frontend
+data
+Captures
+Rapport_*
+tests
+eval
+.github
+*.md
 *.log
+.DS_Store

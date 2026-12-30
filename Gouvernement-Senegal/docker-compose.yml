@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      # L'index est persisté dans le volume monté sur /app/data
+      INDEX_DIR: /app/data/index
+      AUTO_BUILD_INDEX: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - rag_index:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  rag_index:
